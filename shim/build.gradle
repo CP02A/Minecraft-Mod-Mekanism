@@ -122,3 +122,6 @@ sourceSets.configureEach {
         }
     }
 }
+
+//Runtime jar with the injected interfaces' methods prefixed with mekanism$ (docs/fabric-port-status.md, "Member prefixing")
+apply from: 'member-prefix.gradle'

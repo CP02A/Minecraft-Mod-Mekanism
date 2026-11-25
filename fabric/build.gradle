@@ -361,7 +361,8 @@ idea {
 def checkInjectedInterfaces = tasks.register('checkInjectedInterfaces', Exec) {
     group = 'verification'
     description = 'Checks injected interfaces for conflicting default methods'
-    def shimJar = project(':shim').tasks.named('shadowJar').flatMap { it.archiveFile }
+    //The jar Mekanism runs with: the injected interfaces' methods prefixed (member-prefix.gradle)
+    def shimJar = project(':shim').tasks.named('prefixShimJar').flatMap { it.outputJar }
     def mainClasses = sourceSets.main.output.classesDirs
     def mixinConfigs = fileTree('src/main/resources') { include('*.mixins.json') }
     def classpath = sourceSets.main.compileClasspath
@@ -379,7 +380,7 @@ def checkInjectedInterfaces = tasks.register('checkInjectedInterfaces', Exec) {
         if (minecraft == null) {
             throw new GradleException("Couldn't find the merged Minecraft jar on the compile classpath")
         }
-        def arguments = []
+        def arguments = ['--prefix', 'mekanism$']
         mixinConfigs.each { arguments.addAll(['--mixin-config', it.absolutePath]) }
         mainClasses.each { arguments.addAll(['--mixin-classes', it.absolutePath]) }
         arguments.add(minecraft.absolutePath)
@@ -599,3 +600,6 @@ tasks.register('copyReleaseJars', Sync) {
     from(tasks.named('jar'), secondaryModules.collect { tasks.named("${it}Jar") }, allJar)
     into(rootProject.layout.buildDirectory.dir('dist/fabric'))
 }
+
+//mekanism$ prefix for the members Mekanism adds to vanilla classes (docs/fabric-port-status.md, "Member prefixing")
+apply from: 'member-prefix.gradle'

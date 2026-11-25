@@ -46,6 +46,10 @@ public class UnbakedModelParser {
 
     /**
      * {@return the model read by the loader specified in the json, or null if the json doesn't specify a loader (or the optional loader is missing)}
+     * <p>
+     * Mekanism shim: also null for a loader in a namespace this shim has no loaders in: the NeoForge shims of other ports (e.g. AE2's) hook the
+     * same deserializer for their own loaders, and the first one to run must not reject the others' models. An unknown loader in one of this shim's
+     * namespaces (e.g. a typo) still throws.
      */
     @Nullable
     @ApiStatus.Internal
@@ -66,7 +70,7 @@ public class UnbakedModelParser {
             if (loaderInstance != null) {
                 return loaderInstance.read(jsonObject, jsonDeserializationContext);
             }
-            if (!optional) {
+            if (!optional && LOADERS.keySet().stream().anyMatch(id -> id.getNamespace().equals(loader.getNamespace()))) {
                 throw new JsonParseException("Unknown loader: " + loader + " (did you forget to register it?) Available loaders: " + LOADERS.keySet().stream().map(Identifier::toString).collect(Collectors.joining(", ")));
             }
         }

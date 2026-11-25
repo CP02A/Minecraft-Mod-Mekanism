@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * NeoForge's {@code IItemExtension#shouldCauseReequipAnimation} when the held item changed to a different item (Fabric API only asks
- * {@code FabricItem#allowComponentsUpdateAnimation} when the item stayed the same, which the shim bridges in {@code ItemMixin}): if the old item doesn't
+ * {@code FabricItem#allowComponentsUpdateAnimation} when the item stayed the same, which the member prefixing bridges to the shim hook in Mekanism's items, see {@code ItemHookBridges}): if the old item doesn't
  * want the animation, the new stack is shown right away. Mirrors NeoForge's {@code ClientHooks#shouldCauseReequipAnimation}, including the main hand slot
  * tracking.
  */

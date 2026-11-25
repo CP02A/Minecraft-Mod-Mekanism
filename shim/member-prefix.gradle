@@ -1,0 +1,26 @@
+//Member prefixing (docs/fabric-port-status.md, "Member prefixing"), applied by shim/build.gradle.
+//
+// The methods of the shim's injected interfaces keep NeoForge's names in the sources (Mekanism's shared code calls and overrides them by those names),
+// but at runtime they are mekanism$<name>, so that they can't clash with the same NeoForge interfaces of another mod's shim (e.g. the AE2 Fabric
+// port's; isolation rule 4 in docs/Isolation-rules.md). prefixShimJar renames them in the shaded jar (mekanism.prefix.MemberPrefixer) and stores the
+// list of renamed methods in it (META-INF/mekanism-prefixed-members.txt), which :fabric uses to prefix its own classes. Consumers compile against the
+// unprefixed jar (apiElements) and run with the prefixed one (runtimeElements, which is also the jar :fabric nests).
+def prefixShimJar = tasks.register('prefixShimJar', mekanism.prefix.PrefixShimJarTask) {
+    group = 'build'
+    description = 'Prefixes the methods of the shim\'s injected interfaces with mekanism$'
+    inputJar = tasks.named('shadowJar').flatMap { it.archiveFile }
+    //Vanilla Minecraft with the shim's interfaces injected (the hierarchy the decisions are based on)
+    classpath.from(sourceSets.main.compileClasspath)
+    injectedInterfaces = file('src/main/resources/META-INF/shim-injected-interfaces.json')
+    prefix = 'mekanism$'
+    ownPackages = ['mekanism/']
+    vanillaPackages = ['net/minecraft/', 'com/mojang/']
+    //Same file name as the unprefixed jar: it is the jar :fabric nests
+    outputJar = tasks.named('shadowJar').flatMap { jar -> layout.buildDirectory.file(jar.archiveFileName.map { "prefixed/${it}" }) }
+    reportFile = layout.buildDirectory.file('reports/memberPrefix/report.txt')
+}
+configurations.named('runtimeElements') {
+    outgoing.artifacts.clear()
+    outgoing.artifact(prefixShimJar.flatMap { it.outputJar })
+}
+tasks.named('assemble') { dependsOn(prefixShimJar) }

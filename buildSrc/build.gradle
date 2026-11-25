@@ -4,4 +4,8 @@ repositories {
 
 dependencies {
     implementation('org.ajoberstar.grgit:grgit-gradle:5.3.3')
+    //Member prefixing of the Fabric build (mekanism.prefix, docs/fabric-port-status.md "Member prefixing"). The same ASM version as Loom's,
+    // which shares the build script class loader
+    implementation('org.ow2.asm:asm-commons:9.10.1')
+    implementation('com.google.code.gson:gson:2.11.0')
 }

@@ -11,13 +11,17 @@ Reported (exit code 1):
   is another shim interface, a Fabric API/mod injected interface or a vanilla interface
 - shim defaults that a vanilla class (or one of its superclasses) declares as a non-public instance method with the same signature, which the JVM
   selects when the interface method is invoked, throwing an IllegalAccessError
+- methods that a Mekanism mixin and another mod's mixin both add to the same class (Mixin keeps only one of them)
+- with --prefix: members added to foreign classes without the prefix (isolation rule 4) that aren't in ALLOWED_MEMBERS: methods of the shim's
+  injected interfaces (pass the prefixed shim jar, see mekanism.prefix.MemberPrefixer) and of Mekanism's interfaces implemented by mixins, and the
+  members of Mekanism's mixins (except @Shadow/@Overwrite/injector handlers and private @Unique members, which Mixin renames when they clash)
 Notes (not failing, listed with --verbose): shim defaults that a vanilla class already implements publicly (the shim's default is never used there,
 like on NeoForge).
 
 Methods and interfaces added by mixins (Mekanism's and those of the mods on the classpath) are taken into account, so a mixin implementing the method
-on the conflicting class (like TooltipFlagDefaultMixin) resolves a conflict.
+on the conflicting class resolves a conflict.
 
-Usage: python fabric/check_injected_interfaces.py [--verbose] [--mixin-config <Mekanism mixin config json>]... [--mixin-classes <dir or jar>]...
+Usage: python fabric/check_injected_interfaces.py [--verbose] [--prefix <prefix>] [--mixin-config <Mekanism mixin config json>]... [--mixin-classes <dir or jar>]...
            <merged Minecraft jar (Mojang names)> <shim classes directory or jar> [mod jars (e.g. Fabric API modules) or directories]...
        Arguments can be passed in a file (one per line) with @<file>. ./gradlew :fabric:checkInjectedInterfaces runs it with the compile classpath.
 """
@@ -120,16 +124,25 @@ def parse_class(data, name):
         interfaces.append(utf8[classes[struct.unpack_from('>H', data, pos)[0]]])
         pos += 2
     methods = {}
+    fields = {}
+    annotations = {}  # ('method' or 'field', name, descriptor) -> annotation descriptors
     for member_kind in ('fields', 'methods'):
         member_count = struct.unpack_from('>H', data, pos)[0]
         pos += 2
         for _ in range(member_count):
             m_access, name_idx, desc_idx, attr_count = struct.unpack_from('>HHHH', data, pos)
             pos += 8
-            if member_kind == 'methods':
-                methods[(utf8[name_idx], utf8[desc_idx])] = m_access
+            key = (utf8[name_idx], utf8[desc_idx])
+            (methods if member_kind == 'methods' else fields)[key] = m_access
+            member_annotations = annotations.setdefault((member_kind[:-1],) + key, set())
             for _ in range(attr_count):
-                length = struct.unpack_from('>I', data, pos + 2)[0]
+                attr_name_idx, length = struct.unpack_from('>HI', data, pos)
+                if utf8.get(attr_name_idx) in ('RuntimeInvisibleAnnotations', 'RuntimeVisibleAnnotations'):
+                    count_annotations = struct.unpack_from('>H', data, pos + 6)[0]
+                    p = pos + 8
+                    for _ in range(count_annotations):
+                        p, annotation_type, _ = read_annotation(data, p, utf8)
+                        member_annotations.add(annotation_type)
                 pos += 6 + length
     mixin_targets = None
     attr_count = struct.unpack_from('>H', data, pos)[0]
@@ -151,7 +164,8 @@ def parse_class(data, name):
                     mixin_targets.append(value[1:-1])  # class descriptor
                 for value in values.get('targets', []):
                     mixin_targets.append(value.replace('.', '/'))
-    return {'access': access, 'super': super_name, 'interfaces': interfaces, 'methods': methods, 'mixin': mixin_targets}
+    return {'access': access, 'super': super_name, 'interfaces': interfaces, 'methods': methods, 'fields': fields, 'annotations': annotations,
+            'mixin': mixin_targets}
 
 
 def read_annotation(data, p, utf8):
@@ -221,6 +235,7 @@ def main():
     parser.add_argument('--verbose', action='store_true', help='also list shim defaults that vanilla classes already implement')
     parser.add_argument('--mixin-config', action='append', default=[], help="Mekanism mixin config (json), its mixins' interfaces count as the shim's")
     parser.add_argument('--mixin-classes', action='append', default=[], help='directory or jar containing the classes of the --mixin-config mixins')
+    parser.add_argument('--prefix', help='also report members added to foreign classes without this prefix (isolation rule 4), see ALLOWED_MEMBERS')
     parser.add_argument('minecraft')
     parser.add_argument('shim')
     parser.add_argument('classpath', nargs='*', help='mod jars (their injected interfaces and mixins are taken into account) or directories')
@@ -261,8 +276,10 @@ def main():
     # target -> {(name, desc): (access, origin)} and target -> [interfaces] added by mixins
     mixin_methods, mixin_ifaces = {}, {}
     origins = {}
+    own_mixins = {}  # Mekanism's mixin classes -> parsed class
+    added_by_mixins = {}  # target -> (name, descriptor) -> [(mixin, is Mekanism's)]
 
-    def add_mixins(class_names, sources, origin, mekanism):
+    def add_mixins(class_names, sources, origin, own):
         for mixin_name in class_names:
             data = None
             for source in sources:
@@ -272,14 +289,19 @@ def main():
             if data is None:
                 continue
             info = parse_class(data, mixin_name)
+            if own:
+                own_mixins[mixin_name] = info
             for target in info['mixin'] or []:
                 for key, access in info['methods'].items():
+                    if not (key[0].startswith('<') or access & (ACC_PRIVATE | ACC_SYNTHETIC | ACC_BRIDGE)
+                            or info['annotations'].get(('method',) + key, set()) & MIXIN_NOT_ADDED):
+                        added_by_mixins.setdefault(target, {}).setdefault(key, []).append((f'{origin} {mixin_name.split("/")[-1]}', own))
                     if key[0].startswith('<') or access & (ACC_ABSTRACT | ACC_STATIC | ACC_PRIVATE):
                         continue
                     mixin_methods.setdefault(target, {})[key] = (access, f'{origin} {mixin_name.split("/")[-1]}')
                 for iface in info['interfaces']:
                     mixin_ifaces.setdefault(target, []).append(iface)
-                    if mekanism:
+                    if own:
                         shim_ifaces.add(iface)
 
     for config_path in args.mixin_config:
@@ -407,14 +429,102 @@ def main():
             elif not maximal_defaults:
                 problems.append(f'{target}: {key[0]}{key[1]} default of {", ".join(map(label, sorted(o for o in defaults if o in shim_ifaces)))} '
                                 f'is redeclared abstract by {", ".join(map(label, sorted(maximal)))} (AbstractMethodError)')
-    for problem in problems:
+    # The same method added to a class by a Mekanism mixin and another mod's mixin: Mixin keeps only one of them
+    clashes = 0
+    for target, methods in sorted(added_by_mixins.items()):
+        for key, adders in sorted(methods.items()):
+            if any(own for _, own in adders) and len(adders) > 1:
+                problems.append(f'{target}: {key[0]}{key[1]} is added by the mixins {", ".join(sorted(o for o, _ in adders))} (Mixin keeps one)')
+                clashes += 1
+    prefix_problems = check_prefixes(args.prefix, shim, shim_injected, own_mixins, parse) if args.prefix else []
+    for problem in problems + prefix_problems:
         print(problem)
     if args.verbose:
         for note in sorted(notes):
             print(f'note: {note}')
-    print(f'{len(problems)} conflicting default methods ({len(injected)} classes with injected interfaces, {len(mods)} mod jars, '
-          f'{len(notes)} shim defaults already implemented by vanilla)')
-    sys.exit(1 if problems else 0)
+    print(f'{len(problems) - clashes} conflicting default methods, {clashes} clashing mixin-added methods, {len(prefix_problems)} unprefixed members '
+          f'({len(injected)} classes with injected interfaces, {len(mods)} mod jars, {len(notes)} shim defaults already implemented by vanilla)')
+    sys.exit(1 if problems or prefix_problems else 0)
+
+
+# Members of mixins that don't end up in the target under their own name, or refer to the target's own members
+MIXIN_NOT_ADDED = {f'Lorg/spongepowered/asm/mixin/{a};' for a in ('Shadow', 'Overwrite')} | \
+                  {f'Lorg/spongepowered/asm/mixin/injection/{a};' for a in ('Inject', 'Redirect', 'ModifyArg', 'ModifyArgs', 'ModifyVariable',
+                                                                            'ModifyConstant')} | \
+                  {f'Lcom/llamalad7/mixinextras/injector/{a};' for a in ('ModifyExpressionValue', 'ModifyReturnValue', 'ModifyReceiver',
+                                                                         'WrapWithCondition', 'v2/WrapWithCondition', 'wrapoperation/WrapOperation',
+                                                                         'wrapmethod/WrapMethod')}
+UNIQUE = 'Lorg/spongepowered/asm/mixin/Unique;'
+ACC_SYNTHETIC, ACC_BRIDGE = 0x1000, 0x0040
+
+# Members Mekanism adds to classes of other mods or vanilla without the prefix (isolation rule 4), with the reason. Keys are
+# '<internal class name>#<member name>'. Everything else has to be prefixed (the shim's injected interfaces get prefixed in
+# the compiled classes, see mekanism.prefix.MemberPrefixer; members of Mekanism's mixins and own injected interfaces are
+# prefixed in the sources).
+ALLOWED_MEMBERS = {
+    # Kept by MemberPrefixer: a vanilla class implementing the interface declares the method, so the default is never selected there and
+    # calls through the interface have to keep reaching the vanilla method (shim/build/reports/memberPrefix/report.txt, "kept")
+    'mekanism/shim/neoforged/neoforge/common/MutableDataComponentHolder#applyComponents': 'implemented by vanilla ItemStack',
+    'mekanism/shim/neoforged/neoforge/common/MutableDataComponentHolder#copyFrom': 'implemented by vanilla ItemStack',
+    'mekanism/shim/neoforged/neoforge/common/MutableDataComponentHolder#remove': 'implemented by vanilla ItemStack',
+    'mekanism/shim/neoforged/neoforge/common/MutableDataComponentHolder#set': 'implemented by vanilla ItemStack',
+    'mekanism/shim/neoforged/neoforge/common/MutableDataComponentHolder#update': 'implemented by vanilla ItemStack',
+    'mekanism/shim/neoforged/neoforge/common/extensions/IDataComponentHolderExtension#addToTooltip': 'implemented by vanilla ItemStack',
+    'mekanism/shim/neoforged/neoforge/shim/extensions/IServerConfigurationPacketListenerExtension#finishCurrentTask':
+        'implemented by vanilla ServerConfigurationPacketListenerImpl',
+    # Real overrides of Fabric API methods (their names are Fabric API's)
+    'mekanism/fabric/shim/client/LevelAwareBlockStateModel#emitQuads': "implements Fabric API's FabricBlockStateModel#emitQuads",
+    # Real overrides of vanilla methods on vanilla classes that can't be prefixed (only Mekanism adds them; other ports don't)
+    'mekanism/fabric/mixin/hooks/EnchantmentsPredicateMixin#matches':
+        "overrides vanilla's SingleComponentItemPredicate#matches(DataComponentGetter) like NeoForge's patch (gameplay enchantments in item "
+        "predicates); the AE2 port doesn't add it any more",
+}
+
+
+def check_prefixes(prefix, shim, shim_injected, own_mixins, parse):
+    """Members added to foreign classes (by the shim's injected interfaces or Mekanism's mixins) without the prefix."""
+    problems = []
+
+    def allowed(owner, name):
+        return f'{owner}#{name}' in ALLOWED_MEMBERS
+
+    def check_interface(iface, why, seen):
+        if iface in seen or not iface.startswith('mekanism/'):
+            return
+        seen.add(iface)
+        info = parse(iface)
+        if info is None:
+            return
+        for (name, desc), access in sorted(info['methods'].items()):
+            if name.startswith('<') or name.startswith(prefix) or access & (ACC_STATIC | ACC_PRIVATE | ACC_SYNTHETIC):
+                continue
+            if not allowed(iface, name):
+                problems.append(f'{iface}#{name}{desc}: {why}, but has no {prefix} prefix (isolation rule 4)')
+        for super_iface in info['interfaces']:
+            check_interface(super_iface, why, seen)
+
+    seen = set()
+    for target, ifaces in sorted(shim_injected.items()):
+        for iface in ifaces:
+            check_interface(iface, f'injected into {target}', seen)
+    for mixin, info in sorted(own_mixins.items()):
+        targets = [t for t in info['mixin'] or [] if not t.startswith('mekanism/')]
+        if not targets:
+            continue
+        where = f'added to {", ".join(targets)} by a mixin'
+        for iface in info['interfaces']:
+            check_interface(iface, where, seen)
+        for (kind, name, desc), annotations in sorted(info['annotations'].items()):
+            if name.startswith('<') or name.startswith(prefix) or annotations & MIXIN_NOT_ADDED or allowed(mixin, name):
+                continue
+            access = (info['methods'] if kind == 'method' else info['fields'])[(name, desc)]
+            if access & (ACC_SYNTHETIC | ACC_BRIDGE):
+                continue
+            if access & ACC_PRIVATE and UNIQUE in annotations:
+                continue  # Mixin renames private @Unique members that clash
+            problems.append(f'{mixin}#{name}{"" if kind == "field" else desc}: {kind} {where} has no {prefix} prefix and isn\'t a private @Unique '
+                            f'(isolation rule 4)')
+    return problems
 
 
 if __name__ == '__main__':

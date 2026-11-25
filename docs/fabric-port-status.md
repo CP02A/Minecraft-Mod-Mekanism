@@ -215,24 +215,6 @@ unless noted; the call sites are the ones of NeoForge's patches).
    `onDataPacket`, respawn (Clone) and fog/arm events are wired but not asserted.
 
 ## Next steps
-0. **TODO (must fix, crashes next to the AE2 Fabric port): prefix every member Mekanism adds to vanilla/foreign classes with
-   `mekanism$`** (isolation rule 4 in `docs/Isolation-rules.md`). The injected interfaces (75 interfaces on 71 classes) keep NeoForge's
-   method names, and the AE2 Fabric port (`../Minecraft-Mod-Applied-Energistics-2`, branch `fabric/26.3`) did the same. Two unrelated
-   interfaces with the same default method on one class throw `IncompatibleClassChangeError: Conflicting default methods`: with both
-   mods installed the server crashes in Mekanism's entrypoint on `IEntityTypeBuilderExtension.setTrackingRange`/
-   `setShouldReceiveVelocityUpdates`, and AE2's compat check finds 160 clashing methods in about 60 interfaces (`IBlockExtension`,
-   `IItemExtension`, `IBlockStateExtension`, `IAttachmentHolder`, ...). Five mixin-added members also collide (Mixin keeps only one
-   mod's copy): `FabricItem#allowComponentsUpdateAnimation` and `#allowContinuingBlockBreaking` (added to `Item` by `hooks.ItemMixin`),
-   `TntBlock#onCaughtFire`, `ItemStack#getCraftingRemainder`, `EnchantmentsPredicate#matches`. AE2 is being fixed the same way
-   (`ae2$` prefix); see its `docs/fabric-port.md`, section "Member prefixing", for the mechanism to copy. To do:
-   - Rename on the Fabric side only (the shared source keeps NeoForge's names): declarations in the shim interfaces, overrides in
-     Mekanism's classes and all call sites, in the dev classes and the release jar, data-driven from `shim-injected-interfaces.json`
-     and the mixins so new members are covered automatically.
-   - Mixin-added members get the prefix too; the `FabricItem` overrides on `Item` can't be prefixed, so implement them on Mekanism's
-     own item classes or hook their call sites instead.
-   - Extend `checkInjectedInterfaces`: fail on any unprefixed added member unless allow-listed with a reason, and check against
-     the other shim ports' jars (AE2, Ender IO, MineColonies, Titanium, Industrial Foregoing).
-   - Verify with AE2's compat launch: `./gradlew :fabric:runCompatServer -Pae2CompatWithMekanism` in the AE2 repo.
 1. Expose chemicals to Fabric (e.g. a Fabric API lookup for Mekanism's chemical handlers).
 2. Remove the `int` energy cap of the energy bridge.
 3. Server side canGlide parity for the elytra unit; the remaining uncalled hooks (`canPerformAction`).
@@ -249,9 +231,8 @@ of a nested jar per mod id), so nothing Mekanism ships may use names another mod
 - Shim registries, payload ids and datapack folders use the `mekanism_shim:` namespace; mod content keeps its `mekanism:` (and module) ids.
   Service files (`mekanism.shim.neoforged.*`) and custom entrypoint keys (`mekanism_shim`, `mekanism_shim_client`) are Mekanism-specific as
   well.
-- Injected interfaces keep NeoForge's method signatures (the shared code calls them), guarded against conflicting defaults by
-  `checkInjectedInterfaces`.
-  **TODO: this breaks isolation rule 4 (see `docs/Isolation-rules.md`)**; see the first item of [Next steps](#next-steps).
+- Injected interfaces keep NeoForge's method names in the sources, but are `mekanism$<name>` at runtime (isolation rule 4), see
+  [Member prefixing](#member-prefixing). `checkInjectedInterfaces` runs on the prefixed classes with `--prefix mekanism$`.
 - Mixins use `@Inject`/MixinExtras (`@WrapOperation`, `@ModifyReturnValue`...) rather than `@Overwrite`/`@Redirect`, `@Unique` on added
   fields and helper methods (not on methods implementing injected interfaces), and Mekanism-specific mixin config/refmap/access widener names
   and mixin packages.
@@ -260,3 +241,33 @@ of a nested jar per mod id), so nothing Mekanism ships may use names another mod
   in one jar, recursively including nested jars) and fails on classes outside `mekanism/`, nested jars that aren't allowlisted,
   `data/*/neoforge/` folders, non-Mekanism mixin config/refmap/access widener names or mixin packages, and foreign service files or entrypoint
   keys. The allowlists (owned prefixes, third-party mod ids, foreign entrypoint keys) are at the top of the script.
+
+## Member prefixing
+
+Isolation rule 4 (`docs/Isolation-rules.md`): every member Mekanism adds to a vanilla or other foreign class carries the prefix `mekanism$`.
+Other ports with their own NeoForge shim (AE2, MineColonies/Domum Ornamentum, ...) inject the same NeoForge extension interfaces with the same
+default methods into the same classes, and two unrelated defaults with the same signature make the JVM throw `IncompatibleClassChangeError:
+Conflicting default methods` when the method is called (seen: `UnbakedModelExtension#resolveDependencies` with AE2 on Create's `ObjModel`, a black
+screen; `IBlockExtension#getSoundType` with Domum Ornamentum's `IMateriallyTexturedBlock` on a MineColonies block, a server crash). Same mechanism as
+the AE2 port (its `docs/fabric-port.md`, "Member prefixing"):
+
+- The shared sources keep NeoForge's names; the renaming happens in the compiled classes (`buildSrc`, `mekanism.prefix.MemberPrefixer`, ASM).
+- `:shim:prefixShimJar` (`shim/member-prefix.gradle`) renames the methods of the interfaces in `shim-injected-interfaces.json` (and their shim super
+  interfaces) in the shaded jar and stores the list in it (`META-INF/mekanism-prefixed-members.txt`; report:
+  `shim/build/reports/memberPrefix/report.txt`). The shim's `apiElements` (compiling) stay unprefixed, its `runtimeElements` (dev runs, nested jar)
+  are the prefixed jar.
+- Every `JavaCompile` task of `:fabric` (main, modules, integrations, game tests; `fabric/member-prefix.gradle`) renames the overrides, call sites
+  and method references in its classes right after compiling. Reports: `fabric/build/reports/memberPrefix/<task>.txt`.
+- A reference `owner.name desc` is renamed when a renamed interface method is among `owner`'s supertypes, unless a foreign type among them declares
+  it too (then it really is that method, e.g. Fabric's `FabricItemStack#getCraftingRemainder()`). Interface methods implemented by a vanilla class
+  keep their names (`MutableDataComponentHolder#set/update/...` on `ItemStack`); they are in `ALLOWED_MEMBERS` of `check_injected_interfaces.py`.
+- The shim's `UnbakedModelExtension` does not extend `ResolvableModel` (unlike NeoForge's), so `resolveDependencies` is renamed as well and
+  `ModelDiscoveryMixin` calls `mekanism$resolveDependencies`.
+- `FabricItem`'s `allowComponentsUpdateAnimation`/`allowContinuingBlockBreaking` are no longer mixed into `Item` (another port adds the same):
+  `MemberPrefixer` generates them in each Mekanism item that overrides `shouldCauseReequipAnimation`/`shouldCauseBlockBreakReset`, calling
+  `mekanism.fabric.shim.ItemHookBridges`. `ItemStackDefaultMixin` and `TooltipFlagDefaultMixin` are gone: the shim's defaults are prefixed now.
+- NeoForge's `loader` key in model json: the shim's `UnbakedModelParser#deserializeWithLoader` returns null (instead of throwing) for a loader in a
+  namespace it has no loaders in, so that another port's deserializer hook (AE2's runs first) can't reject Mekanism's models or vice versa.
+- Classes compiled by IntelliJ itself are not prefixed: run the Fabric runs through Gradle.
+- Gap: `checkInjectedInterfaces` only looks at the classes the interfaces are injected into, not at other mods' subclasses implementing their own
+  interfaces (the Domum Ornamentum case); prefixing everything is what prevents those.
