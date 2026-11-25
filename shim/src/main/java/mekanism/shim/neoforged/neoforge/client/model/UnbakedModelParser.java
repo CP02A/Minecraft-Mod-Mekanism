@@ -37,9 +37,14 @@ public class UnbakedModelParser {
         var loaders = new HashMap<Identifier, UnbakedModelLoader<?>>();
         //Mekanism shim: NeoForge's own loaders (registered by ClientNeoForgeMod on NeoForge)
         var event = new ModelEvent.RegisterLoaders(loaders);
-        event.register(Identifier.fromNamespaceAndPath("neoforge", "empty"), EmptyModel.LOADER);
-        event.register(Identifier.fromNamespaceAndPath("neoforge", "obj"), ObjLoader.INSTANCE);
-        event.register(Identifier.fromNamespaceAndPath("neoforge", "composite"), CompositeUnbakedModel.Loader.INSTANCE);
+        //Mekanism shim: also registered as mekanism_shim:<name>, which Mekanism's own models use on Fabric (fabric/build.gradle rewrites their
+        // neoforge:<name> loaders). Other ports' NeoForge shims register the same neoforge:<name> loaders, and whichever deserializer hook runs first
+        // would load Mekanism's models with its own classes (e.g. AE2's ObjGeometry, which Mekanism's code doesn't recognize)
+        for (String namespace : new String[]{"neoforge", "mekanism_shim"}) {
+            event.register(Identifier.fromNamespaceAndPath(namespace, "empty"), EmptyModel.LOADER);
+            event.register(Identifier.fromNamespaceAndPath(namespace, "obj"), ObjLoader.INSTANCE);
+            event.register(Identifier.fromNamespaceAndPath(namespace, "composite"), CompositeUnbakedModel.Loader.INSTANCE);
+        }
         ModLoader.postEvent(event);
         LOADERS = ImmutableMap.copyOf(loaders);
     }

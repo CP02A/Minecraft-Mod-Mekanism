@@ -291,6 +291,12 @@ def moveShimDatapackRegistries = { ProcessResources task ->
     }
     //Don't keep the emptied neoforge/<registry> directories
     task.includeEmptyDirs = false
+    //The shim's built-in model loaders (obj, composite, empty) as mekanism_shim:<name> in Mekanism's models: other ports' NeoForge shims register
+    // neoforge:<name> too, and the first deserializer hook to run would load Mekanism's models with its own classes (see UnbakedModelParser#init)
+    task.inputs.property('shimModelLoaders', 'neoforge:(obj|composite|empty) -> mekanism_shim')
+    task.filesMatching('assets/*/models/**/*.json') {
+        filter { String line -> line.replaceAll(/"neoforge:(obj|composite|empty)"/, '"mekanism_shim:$1"') }
+    }
 }
 
 tasks.named('processResources', ProcessResources, {
