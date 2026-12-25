@@ -17,6 +17,7 @@ import mekanism.api.datamaps.chemical.attribute.IChemicalAttribute;
 import mekanism.api.datamaps.holderset.DataMapHolderSetRemover;
 import mekanism.api.gear.ModuleData;
 import mekanism.common.Mekanism;
+import mekanism.common.config.MekanismConfig;
 import mekanism.common.registration.impl.DataMapTypeRegister;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -83,18 +84,30 @@ public class MekanismDataMapTypes implements IMekanismDataMapTypes {
     @Nullable
     @Override
     public <TYPE, DATA> DATA getData(@Nullable RegistryAccess registryAccess, ResourceKey<? extends Registry<? extends TYPE>> registryName, Holder<TYPE> holder, DataMapType<TYPE, DATA> type) {
-        if (holder.kind() == Holder.Kind.REFERENCE) {
-            //Reference holders can query data map values
-            return holder.getData(type);
-        } else if (registryAccess == null) {
-            return null;
+        Holder<TYPE> reference = holder;
+        if (holder.kind() != Holder.Kind.REFERENCE) {
+            if (registryAccess == null) {
+                return null;
+            }
+            Optional<Registry<TYPE>> registry = registryAccess.lookup(registryName);
+            if (registry.isEmpty()) {
+                return null;
+            }
+            reference = registry.get().wrapAsHolder(holder.value());
         }
-        Optional<Registry<TYPE>> registry = registryAccess.lookup(registryName);
-        //noinspection OptionalIsPresent - Capturing lambda
-        if (registry.isPresent()) {
-            return registry.get().wrapAsHolder(holder.value()).getData(type);
+        if (type == CHEMICAL_FUEL) {
+            //Fuel values set in the fuels config replace the data map values
+            Optional<ResourceKey<TYPE>> key = reference.unwrapKey();
+            if (key.isPresent()) {
+                ChemicalFuel override = MekanismConfig.fuels.getOverride(key.get().identifier());
+                if (override != null) {
+                    //noinspection unchecked
+                    return (DATA) override;
+                }
+            }
         }
-        return null;
+        //Reference holders can query data map values
+        return reference.getData(type);
     }
 
     @Override

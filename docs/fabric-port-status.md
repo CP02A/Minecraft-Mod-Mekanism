@@ -44,7 +44,7 @@
 - `./gradlew :fabric:build` passes fully, including Loom's `validateAccessWidener` (`gen_fabric_glue.py` expands AT wildcards, normalizes dotted
   descriptors and skips members that don't exist in vanilla, such as signatures changed by NeoForge's patches) and `checkInjectedInterfaces`
   (0 conflicting default methods; needs Python 3 as `python` or `$PYTHON`).
-- `./gradlew :fabric:runGameTestServer`: 88 tests pass (`fabric/src/gametest`):
+- `./gradlew :fabric:runGameTestServer`: 91 tests pass (`fabric/src/gametest`):
   - `TransferBridgeTests`, `InteropTests`: Fabric Transfer API and Team Reborn Energy interop (blocks and items, both directions), machine
     processing, ore gen.
   - `TransmitterTests`: cables, transporters and pipes connecting to cubes, machines, tanks and chests placed after them; energy flow.

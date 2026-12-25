@@ -114,13 +114,13 @@ public class GearConfig extends BaseMekanismConfig {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
         MekanismConfigTranslations.GEAR_DISASSEMBLER.applyToBuilder(builder).push("atomic_disassembler");
-        disassemblerMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_DISASSEMBLER_MAX_ENERGY, "maxEnergy", 1_000_000);
+        disassemblerMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_DISASSEMBLER_MAX_ENERGY, "maxEnergy", 400_000);
         disassemblerChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_DISASSEMBLER_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 5_000, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 2_000, 0, Integer.MAX_VALUE));
         disassemblerEnergyUsage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_DISASSEMBLER_ENERGY_USAGE.applyToBuilder(builder)
-              .defineInRange("energyUsage", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("energyUsage", 4, 0, Integer.MAX_VALUE));
         disassemblerEnergyUsageWeapon = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_DISASSEMBLER_ENERGY_USAGE_WEAPON.applyToBuilder(builder)
-              .defineInRange("energyUsageWeapon", 2_000, 0, Integer.MAX_VALUE));
+              .defineInRange("energyUsageWeapon", 800, 0, Integer.MAX_VALUE));
         disassemblerMinDamage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_DISASSEMBLER_MIN_DAMAGE.applyToBuilder(builder)
               .defineInRange("minDamage", 4, 0, 1_000));
         disassemblerMaxDamage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_DISASSEMBLER_MAX_DAMAGE.applyToBuilder(builder)
@@ -138,19 +138,19 @@ public class GearConfig extends BaseMekanismConfig {
         builder.pop();
 
         MekanismConfigTranslations.GEAR_BOW.applyToBuilder(builder).push("electric_bow");
-        electricBowMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_BOW_MAX_ENERGY, "maxEnergy", 120_000);
+        electricBowMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_BOW_MAX_ENERGY, "maxEnergy", 48_000);
         electricBowChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_BOW_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 600, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 240, 0, Integer.MAX_VALUE));
         electricBowEnergyUsage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_BOW_ENERGY_USAGE.applyToBuilder(builder)
-              .defineInRange("energyUsage", 120, 0, Integer.MAX_VALUE));
+              .defineInRange("energyUsage", 48, 0, Integer.MAX_VALUE));
         electricBowEnergyUsageFire = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_BOW_ENERGY_USAGE_FLAME.applyToBuilder(builder)
-              .defineInRange("energyUsageFlame", 1_200, 0, Integer.MAX_VALUE));
+              .defineInRange("energyUsageFlame", 480, 0, Integer.MAX_VALUE));
         builder.pop();
 
         MekanismConfigTranslations.GEAR_ENERGY_TABLET.applyToBuilder(builder).push("energy_tablet");
-        tabletMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_ENERGY_TABLET_MAX_ENERGY, "maxEnergy", 1_000_000);
+        tabletMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_ENERGY_TABLET_MAX_ENERGY, "maxEnergy", 400_000);
         tabletChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_ENERGY_TABLET_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 5_000, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 2_000, 0, Integer.MAX_VALUE));
         builder.pop();
 
         MekanismConfigTranslations.GEAR_GAUGE_DROPPER.applyToBuilder(builder).push("gauge_dropper");
@@ -170,11 +170,11 @@ public class GearConfig extends BaseMekanismConfig {
         builder.pop();
 
         MekanismConfigTranslations.GEAR_FREE_RUNNERS.applyToBuilder(builder).push(FREE_RUNNER_CATEGORY);
-        freeRunnerMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_FREE_RUNNERS_MAX_ENERGY, "maxEnergy", 64_000L);
+        freeRunnerMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_FREE_RUNNERS_MAX_ENERGY, "maxEnergy", 25_600);
         freeRunnerChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_FREE_RUNNERS_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 320, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 128, 0, Integer.MAX_VALUE));
         freeRunnerFallEnergyCost = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_FREE_RUNNERS_FALL_COST.applyToBuilder(builder)
-              .defineInRange("fallEnergyCost", 50, 0, Integer.MAX_VALUE));
+              .defineInRange("fallEnergyCost", 20, 0, Integer.MAX_VALUE));
         freeRunnerFallDamageRatio = CachedFloatValue.wrap(this, MekanismConfigTranslations.GEAR_FREE_RUNNERS_FALL_DAMAGE.applyToBuilder(builder)
               .defineInRange("fallDamageReductionRatio", 1D, 0, 1));
         builder.pop();
@@ -187,9 +187,9 @@ public class GearConfig extends BaseMekanismConfig {
         builder.pop();
 
         MekanismConfigTranslations.GEAR_PORTABLE_TELEPORTER.applyToBuilder(builder).push("portable_teleporter");
-        portableTeleporterMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_PORTABLE_TELEPORTER_MAX_ENERGY, "maxEnergy", 1_000_000L);
+        portableTeleporterMaxEnergy = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_PORTABLE_TELEPORTER_MAX_ENERGY, "maxEnergy", 400_000);
         portableTeleporterChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_PORTABLE_TELEPORTER_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 5_000, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 2_000, 0, Integer.MAX_VALUE));
         portableTeleporterDelay = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_PORTABLE_TELEPORTER_DELAY.applyToBuilder(builder)
               .defineInRange("delay", 0, 0, 5 * SharedConstants.TICKS_PER_MINUTE));
         builder.pop();
@@ -211,11 +211,11 @@ public class GearConfig extends BaseMekanismConfig {
         MekanismConfigTranslations.GEAR_MEKA_TOOL.applyToBuilder(builder).push("mekatool");
         mekaToolBaseEnergyCapacity = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_MEKA_TOOL_CAPACITY, "baseEnergyCapacity", 16_000_000L);
         mekaToolBaseChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 100_000, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 80_000, 0, Integer.MAX_VALUE));
         mekaToolBaseDamage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_DAMAGE.applyToBuilder(builder)
-              .defineInRange("baseDamage", 4, 0, 100_000));
+              .defineInRange("baseDamage", 24, 0, 100_000));
         mekaToolAttackSpeed = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_ATTACK_SPEED.applyToBuilder(builder)
-              .defineInRange("attackSpeed", -2.4, -Attributes.ATTACK_SPEED.value().getDefaultValue(), 100));
+              .defineInRange("attackSpeed", -0.8, -Attributes.ATTACK_SPEED.value().getDefaultValue(), 100));
         mekaToolBaseEfficiency = CachedFloatValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_EFFICIENCY.applyToBuilder(builder)
               .defineInRange("baseEfficiency", 4, 0.1, 100));
         mekaToolExtendedMining = CachedBooleanValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_EXTENDED_VEIN.applyToBuilder(builder)
@@ -225,21 +225,21 @@ public class GearConfig extends BaseMekanismConfig {
 
         MekanismConfigTranslations.GEAR_MEKA_TOOL_ENERGY_USAGE.applyToBuilder(builder).push("energy_usage");
         mekaToolEnergyUsage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_ENERGY_USAGE_BASE.applyToBuilder(builder)
-              .defineInRange("base", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("base", 20, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageSilk = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_ENERGY_USAGE_SILK.applyToBuilder(builder)
-              .defineInRange("silk", 100, 0, Integer.MAX_VALUE));
+              .defineInRange("silk", 200, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageWeapon = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_ENERGY_USAGE_WEAPON.applyToBuilder(builder)
-              .defineInRange("weapon", 2_000, 0, Integer.MAX_VALUE));
+              .defineInRange("weapon", 1_600, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageHoe = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_HOE.applyToBuilder(builder)
-              .defineInRange("hoe", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("hoe", 20, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageShovel = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_SHOVEL.applyToBuilder(builder)
-              .defineInRange("shovel", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("shovel", 20, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageAxe = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_AXE.applyToBuilder(builder)
-              .defineInRange("axe", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("axe", 20, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageShearEntity = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_SHEAR_ENTITY.applyToBuilder(builder)
-              .defineInRange("shearEntity", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("shearEntity", 20, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageShearTrim = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_SHEAR_BLOCK.applyToBuilder(builder)
-              .defineInRange("shearTrim", 10, 0, Integer.MAX_VALUE));
+              .defineInRange("shearTrim", 20, 0, Integer.MAX_VALUE));
         mekaToolEnergyUsageTeleport = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_TOOL_ENERGY_USAGE_TELEPORT.applyToBuilder(builder)
               .defineInRange("teleport", 1_000, 0, Integer.MAX_VALUE));
         builder.pop(2);
@@ -247,9 +247,9 @@ public class GearConfig extends BaseMekanismConfig {
         MekanismConfigTranslations.GEAR_MEKA_SUIT.applyToBuilder(builder).push(MEKASUIT_CATEGORY);
         mekaSuitBaseEnergyCapacity = CachedLongValue.definePositive(this, builder, MekanismConfigTranslations.GEAR_MEKA_SUIT_CAPACITY, "baseEnergyCapacity", 16_000_000L);
         mekaSuitBaseChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_CHARGE_RATE.applyToBuilder(builder)
-              .defineInRange("chargeRate", 100_000, 0, Integer.MAX_VALUE));
+              .defineInRange("chargeRate", 80_000, 0, Integer.MAX_VALUE));
         mekaSuitInventoryChargeRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_CHARGE_RATE_INVENTORY.applyToBuilder(builder)
-              .defineInRange("inventoryChargeRate", 10_000, 0, Integer.MAX_VALUE));
+              .defineInRange("inventoryChargeRate", 4_000, 0, Integer.MAX_VALUE));
         mekaSuitGravitationalVibrations = CachedBooleanValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_FLIGHT_VIBRATIONS.applyToBuilder(builder)
               .define("gravitationalVibrations", true));
         mekaSuitNutritionalMaxStorage = CachedLongValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_PASTE_CAPACITY.applyToBuilder(builder)
@@ -267,25 +267,25 @@ public class GearConfig extends BaseMekanismConfig {
         mekaSuitEnergyUsageMagicReduce = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_MAGIC.applyToBuilder(builder)
               .defineInRange("magicReduce", 1_000, 0, Integer.MAX_VALUE));
         mekaSuitEnergyUsageFall = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_FALL.applyToBuilder(builder)
-              .defineInRange("fall", 50, 0, Integer.MAX_VALUE));
+              .defineInRange("fall", 100, 0, Integer.MAX_VALUE));
         mekaSuitBaseJumpEnergyUsage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_JUMP.applyToBuilder(builder)
-              .defineInRange("jump", 1_000, 0, Integer.MAX_VALUE));
+              .defineInRange("jump", 800, 0, Integer.MAX_VALUE));
         mekaSuitElytraEnergyUsage = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_ELYTRA.applyToBuilder(builder)
-              .defineInRange("elytra", 32_000, 0, Integer.MAX_VALUE));
+              .defineInRange("elytra", 12_800, 0, Integer.MAX_VALUE));
         mekaSuitEnergyUsagePotionTick = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_POTION.applyToBuilder(builder)
-              .defineInRange("energyUsagePotionTick", 40_000, 0, Integer.MAX_VALUE));
+              .defineInRange("energyUsagePotionTick", 32_000, 0, Integer.MAX_VALUE));
         mekaSuitEnergyUsageSprintBoost = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_SPRINT.applyToBuilder(builder)
               .defineInRange("sprintBoost", 100, 0, Integer.MAX_VALUE));
         mekaSuitEnergyUsageGravitationalModulation = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_FLIGHT.applyToBuilder(builder)
-              .defineInRange("gravitationalModulation", 1_000, 0, Integer.MAX_VALUE / ModuleGravitationalModulatingUnit.BOOST_ENERGY_MULTIPLIER));
+              .defineInRange("gravitationalModulation", 400, 0, Integer.MAX_VALUE / ModuleGravitationalModulatingUnit.BOOST_ENERGY_MULTIPLIER));
         mekaSuitEnergyUsageVisionEnhancement = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_VISION.applyToBuilder(builder)
-              .defineInRange("visionEnhancement", 500, 0, Integer.MAX_VALUE));
+              .defineInRange("visionEnhancement", 200, 0, Integer.MAX_VALUE));
         mekaSuitEnergyUsageHydrostaticRepulsion = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_SWIM.applyToBuilder(builder)
-              .defineInRange("hydrostaticRepulsion", 500, 0, Integer.MAX_VALUE));
+              .defineInRange("hydrostaticRepulsion", 200, 0, Integer.MAX_VALUE));
         mekaSuitEnergyUsageNutritionalInjection = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_FOOD.applyToBuilder(builder)
-              .defineInRange("nutritionalInjection", 20_000, 0, Integer.MAX_VALUE / FoodConstants.MAX_FOOD));
+              .defineInRange("nutritionalInjection", 8_000, 0, Integer.MAX_VALUE / FoodConstants.MAX_FOOD));
         mekaSuitEnergyUsageItemAttraction = CachedIntValue.wrap(this, MekanismConfigTranslations.GEAR_MEKA_SUIT_ENERGY_USAGE_MAGNET.applyToBuilder(builder)
-              .defineInRange("itemAttraction", 250, 0, Integer.MAX_VALUE));
+              .defineInRange("itemAttraction", 100, 0, Integer.MAX_VALUE));
         builder.pop();
 
         MekanismConfigTranslations.GEAR_MEKA_SUIT_DAMAGE_ABSORPTION.applyToBuilder(builder).push(MEKASUIT_DAMAGE_CATEGORY);

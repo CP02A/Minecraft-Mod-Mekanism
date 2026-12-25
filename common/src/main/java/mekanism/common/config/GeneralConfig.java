@@ -131,9 +131,9 @@ public class GeneralConfig extends BaseMekanismConfig {
               .define("transmitterAlloyUpgrade", true));
         //If this is less than 1, upgrades make machines worse. If less than 0, I don't even know.
         maxUpgradeMultiplier = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_UPGRADE_MULTIPLIER.applyToBuilder(builder)
-              .defineInRange("maxUpgradeMultiplier", 10, 1, Integer.MAX_VALUE));
+              .defineInRange("maxUpgradeMultiplier", 16, 1, Integer.MAX_VALUE));
         maxSolarNeutronActivatorRate = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_RATE_SNA.applyToBuilder(builder)
-              .defineInRange("maxSolarNeutronActivatorRate", 64, 1, 1_024));
+              .defineInRange("maxSolarNeutronActivatorRate", 256, 1, 1_024));
 
         MekanismConfigTranslations.GENERAL_HEATER.applyToBuilder(builder).push("heater");
         heatPerFuelTick = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_FUELWOOD_HEAT.applyToBuilder(builder)
@@ -141,7 +141,7 @@ public class GeneralConfig extends BaseMekanismConfig {
         fuelwoodTickMultiplier = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_FUELWOOD_DURATION.applyToBuilder(builder)
               .defineInRange("fuelwoodTickMultiplier", 1, 1, 1_000));
         resistiveHeaterEfficiency = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_RESISTIVE_EFFICIENCY.applyToBuilder(builder)
-              .defineInRange("resistiveEfficiency", 0.6, 0, 1));
+              .defineInRange("resistiveEfficiency", 1.0, 0, 1));
         builder.pop();
 
         MekanismConfigTranslations.GENERAL_CARDBOARD.applyToBuilder(builder).push("cardboard_box");
@@ -190,17 +190,17 @@ public class GeneralConfig extends BaseMekanismConfig {
         radiationChunkCheckRadius = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_CHUNK_RADIUS.applyToBuilder(builder)
               .defineInRange("chunkCheckRadius", 5, 1, 100));
         radiationSourceDecayRate = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_DECAY_RATE_SOURCE.applyToBuilder(builder)
-              .defineInRange("sourceDecayRate", 0.9995D, 0, 1));
+              .defineInRange("sourceDecayRate", 0.9975D, 0, 1));
         radiationTargetDecayRate = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_DECAY_RATE_TARGET.applyToBuilder(builder)
-              .defineInRange("targetDecayRate", 0.9995D, 0, 1));
+              .defineInRange("targetDecayRate", 0.9975D, 0, 1));
         radiationNegativeEffectsMinSeverity = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_MIN_SEVERITY.applyToBuilder(builder)
               .defineInRange("negativeEffectsMinSeverity", 0.1D, 0, 1));
         radioactiveWasteBarrelMaxChemical = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_BARREL_CAPACITY.applyToBuilder(builder)
               .defineInRange("wasteBarrelCapacity", 512L * FluidType.BUCKET_VOLUME, 1, Long.MAX_VALUE));
         radioactiveWasteBarrelProcessTicks = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_BARREL_DECAY_FREQUENCY.applyToBuilder(builder)
-              .defineInRange("wasteBarrelProcessTicks", SharedConstants.TICKS_PER_SECOND, 1, Integer.MAX_VALUE));
+              .defineInRange("wasteBarrelProcessTicks", 10, 1, Integer.MAX_VALUE));
         radioactiveWasteBarrelDecayAmount = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_RADIATION_BARREL_DECAY_AMOUNT.applyToBuilder(builder)
-              .defineInRange("wasteBarrelDecayAmount", 1, 0, Integer.MAX_VALUE));
+              .defineInRange("wasteBarrelDecayAmount", 2, 0, Integer.MAX_VALUE));
         builder.pop();
 
         MekanismConfigTranslations.GENERAL_MINER.applyToBuilder(builder).push("digital_miner");
@@ -218,9 +218,9 @@ public class GeneralConfig extends BaseMekanismConfig {
         laserRange = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_LASER_RANGE.applyToBuilder(builder)
               .defineInRange("range", 64, 1, 1_024));
         laserEnergyPerHardness = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_LASER_ENERGY_HARDNESS.applyToBuilder(builder)
-              .defineInRange("energyPerHardness", 100_000, 0, Integer.MAX_VALUE));
+              .defineInRange("energyPerHardness", 40_000, 0, Integer.MAX_VALUE));
         laserEnergyPerDamage = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_LASER_ENERGY_DAMAGE.applyToBuilder(builder)
-              .defineInRange("energyPerDamage", 2_500, 1, Integer.MAX_VALUE));
+              .defineInRange("energyPerDamage", 1_000, 1, Integer.MAX_VALUE));
         builder.pop();
 
         MekanismConfigTranslations.GENERAL_OREDICTIONIFICATOR.applyToBuilder(builder).push("oredictionificator");
@@ -235,7 +235,7 @@ public class GeneralConfig extends BaseMekanismConfig {
         pumpInfiniteFluidSources = CachedBooleanValue.wrap(this, MekanismConfigTranslations.GENERAL_PUMP_INFINITE_FLUIDS.applyToBuilder(builder)
               .define("pumpInfiniteFluidSources", false));
         pumpHeavyWaterAmount = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_PUMP_HEAVY_WATER.applyToBuilder(builder)
-              .defineInRange("heavyWaterAmount", FluidType.BUCKET_VOLUME / 100, 1, FluidType.BUCKET_VOLUME));
+              .defineInRange("heavyWaterAmount", 50, 1, FluidType.BUCKET_VOLUME));
         maxPlenisherNodes = CachedIntValue.wrap(this, MekanismConfigTranslations.GENERAL_PUMP_PLENISHER_MAX_NODES.applyToBuilder(builder)
               .defineInRange("maxPlenisherNodes", 4_000, 1, 1_000_000));
         builder.pop();
@@ -269,13 +269,13 @@ public class GeneralConfig extends BaseMekanismConfig {
         MekanismConfigTranslations.GENERAL_BOILER.applyToBuilder(builder).push("boiler");
         //Note: We use maxVolume as it still is a large number, and we have no reason to go higher even if some things we technically could
         boilerWaterPerTank = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_BOILER_CAPACITY_WATER.applyToBuilder(builder)
-              .defineInRange("waterPerTank", 16L * FluidType.BUCKET_VOLUME, 1, Long.MAX_VALUE / maxVolume));
+              .defineInRange("waterPerTank", 32_000, 1, Long.MAX_VALUE / maxVolume));
         boilerSteamPerTank = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_BOILER_CAPACITY_STEAM.applyToBuilder(builder)
-              .defineInRange("steamPerTank", 160L * FluidType.BUCKET_VOLUME, 10, Long.MAX_VALUE / maxVolume));
+              .defineInRange("steamPerTank", 320_000, 10, Long.MAX_VALUE / maxVolume));
         boilerHeatedCoolantPerTank = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_BOILER_CAPACITY_HEATED_COOLANT.applyToBuilder(builder)
-              .defineInRange("heatedCoolantPerTank", 256L * FluidType.BUCKET_VOLUME, 1, Long.MAX_VALUE / maxVolume));
+              .defineInRange("heatedCoolantPerTank", 512_000, 1, Long.MAX_VALUE / maxVolume));
         boilerCooledCoolantPerTank = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_BOILER_CAPACITY_COOLED_COOLANT.applyToBuilder(builder)
-              .defineInRange("cooledCoolantPerTank", 256L * FluidType.BUCKET_VOLUME, 1, Long.MAX_VALUE / maxVolume));
+              .defineInRange("cooledCoolantPerTank", 512_000, 1, Long.MAX_VALUE / maxVolume));
         boilerWaterConductivity = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_BOILER_WATER_CONDUCTIVITY.applyToBuilder(builder)
               .defineInRange("waterConductivity", 0.7, 0.01, 1));
         superheatingHeatTransfer = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_BOILER_HEAT_TRANSFER.applyToBuilder(builder)
@@ -288,9 +288,9 @@ public class GeneralConfig extends BaseMekanismConfig {
         evaporationSolarMultiplier = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_TEP_HEAT_SOLAR.applyToBuilder(builder)
               .defineInRange("solarMultiplier", 0.2, 0.001, 1_000_000));
         evaporationTempMultiplier = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_TEP_TEMP_MULT.applyToBuilder(builder)
-              .defineInRange("tempMultiplier", 0.4, 0.001, 1_000_000));
+              .defineInRange("tempMultiplier", 1.85, 0.001, 1_000_000));
         evaporationHeatCapacity = CachedDoubleValue.wrap(this, MekanismConfigTranslations.GENERAL_TEP_CAPACITY_HEAT.applyToBuilder(builder)
-              .defineInRange("heatCapacity", 100D, 1, 1_000_000));
+              .defineInRange("heatCapacity", 600.0D, 1, 1_000_000));
         evaporationFluidPerTank = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_TEP_CAPACITY_INPUT.applyToBuilder(builder)
               .defineInRange("fluidPerTank", 64L * FluidType.BUCKET_VOLUME, 1, Long.MAX_VALUE / (EvaporationMultiblockData.MAX_HEIGHT * 4)));
         evaporationOutputTankCapacity = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_TEP_CAPACITY_OUTPUT.applyToBuilder(builder)
@@ -303,7 +303,7 @@ public class GeneralConfig extends BaseMekanismConfig {
         spsOutputTankCapacity = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_SPS_CAPACITY_OUTPUT.applyToBuilder(builder)
               .defineInRange("outputTankCapacity", FluidType.BUCKET_VOLUME, 1, Long.MAX_VALUE));
         spsEnergyPerInput = CachedLongValue.wrap(this, MekanismConfigTranslations.GENERAL_SPS_ENERGY_PER.applyToBuilder(builder)
-              .defineInRange("energyPerInput", 1_000_000, 0, Long.MAX_VALUE));
+              .defineInRange("energyPerInput", 40_000, 0, Long.MAX_VALUE));
         builder.pop();
 
         configSpec = builder.build();

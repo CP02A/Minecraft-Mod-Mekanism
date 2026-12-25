@@ -3,6 +3,7 @@
   "package": "mekanism.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "data.ContextMapBuilderMixin",
     "data.ExtraCodecsMixin",
     "data.HolderSetCodecMixin",
     "data.IngredientMixin",

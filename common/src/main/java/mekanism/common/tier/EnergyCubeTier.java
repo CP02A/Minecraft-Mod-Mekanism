@@ -25,10 +25,10 @@ import org.jetbrains.annotations.Unmodifiable;
 import org.jspecify.annotations.Nullable;
 
 public enum EnergyCubeTier implements IStorageTier, TooltipProvider {
-    BASIC(BaseTier.BASIC, 4_000_000L, 4_000),
-    ADVANCED(BaseTier.ADVANCED, 16_000_000L, 16_000),
-    ELITE(BaseTier.ELITE, 64_000_000L, 64_000),
-    ULTIMATE(BaseTier.ULTIMATE, 256_000_000L, 256_000),
+    BASIC(BaseTier.BASIC, 1_600_000L, 1_600),
+    ADVANCED(BaseTier.ADVANCED, 6_400_000L, 6_400),
+    ELITE(BaseTier.ELITE, 25_600_000L, 25_600),
+    ULTIMATE(BaseTier.ULTIMATE, 102_400_000L, 102_400),
     CREATIVE(BaseTier.CREATIVE, Long.MAX_VALUE, Integer.MAX_VALUE);
 
     /// Cached value of [EnergyCubeTier#values()].

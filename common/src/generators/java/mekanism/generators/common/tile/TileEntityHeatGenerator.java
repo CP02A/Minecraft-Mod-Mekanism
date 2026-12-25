@@ -140,9 +140,12 @@ public class TileEntityHeatGenerator extends TileEntityGenerator {
             if (canFunction() && !lavaResource.isEmpty() && !EnergyHandlerUtil.isFull(energyContainer())) {
                 try (Transaction subTransaction = Transaction.open(transaction)) {
                     int fluidRate = MekanismGeneratorsConfig.generators.heatGenerationFluidRate.get();
-                    if (lavaTank.extract(lavaResource, fluidRate, subTransaction, AutomationType.INTERNAL) == fluidRate) {
+                    //Burn what is left when less than a full fluidRate is stored (one charcoal only gives 80 mB of lava, which with a rate above that,
+                    // like upstream's default of 100 mB, would otherwise sit in the tank forever), producing heat in proportion to the amount burned
+                    long burned = lavaTank.extract(lavaResource, fluidRate, subTransaction, AutomationType.INTERNAL);
+                    if (burned > 0) {
                         isActive = true;
-                        heatCapacitor.handleHeat(MekanismGeneratorsConfig.generators.heatGeneration.get(), subTransaction);
+                        heatCapacitor.handleHeat(MekanismGeneratorsConfig.generators.heatGeneration.get() * (double) burned / fluidRate, subTransaction);
                         subTransaction.commit();
                     }
                 }

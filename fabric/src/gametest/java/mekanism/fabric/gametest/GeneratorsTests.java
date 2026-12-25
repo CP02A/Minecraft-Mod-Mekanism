@@ -68,6 +68,90 @@ public class GeneratorsTests {
         });
     }
 
+    /**
+     * A heat generator burning a solid fuel (charcoal in its fuel slot, as a player does) next to a metallurgic infuser it powers. This
+     * crashed a server (reported in play); lava alone ({@link #heatGeneratorProducesEnergyFromLava}) never reached the solid fuel path.
+     */
+    @GameTest(maxTicks = 300)
+    public void heatGeneratorBurnsCharcoalAndPowersInfuser(GameTestHelper helper) {
+        TileEntityGenerator generator = placeGenerator(helper, GeneratorsBlocks.HEAT_GENERATOR, TileEntityGenerator.class);
+        BlockPos infuserPos = POS.east();
+        helper.setBlock(infuserPos, mekanism.common.registries.MekanismBlocks.METALLURGIC_INFUSER.defaultState());
+        helper.getLevel().getBlockEntity(helper.absolutePos(infuserPos)).applyComponentsFromItemStack(new ItemStack(mekanism.common.registries.MekanismBlocks.METALLURGIC_INFUSER));
+        helper.runAfterDelay(2, () -> {
+            mekanism.api.inventory.IInventorySlot fuelSlot = generator.getInventorySlots().stream()
+                  .filter(slot -> slot instanceof mekanism.generators.common.slot.FluidFuelInventorySlot).findFirst().orElse(null);
+            helper.assertTrue(fuelSlot != null, Component.literal("Expected the heat generator to have a fuel slot"));
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertValueEqual(fuelSlot.insert(mekanism.shim.neoforged.neoforge.transfer.item.ItemResource.of(net.minecraft.world.item.Items.CHARCOAL), 8, transaction,
+                      AutomationType.MANUAL), 8, "inserted charcoal");
+                transaction.commit();
+            }
+            helper.runAfterDelay(200, () -> {
+                mekanism.common.tile.base.TileEntityMekanism infuser = helper.getBlockEntity(infuserPos, mekanism.common.tile.base.TileEntityMekanism.class);
+                helper.assertTrue(generator.energyContainer().getAmountAsLong() > 0 || infuser.getEnergyContainer().getAmountAsLong() > 0,
+                      Component.literal("The heat generator should produce energy from charcoal"));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A single charcoal gives 80 mB of lava. When the heat generator is configured to burn more than that per tick (100 mB here, the upstream default),
+     * the leftover has to be burned (with proportionally less heat) instead of sitting in the tank forever.
+     */
+    @GameTest(maxTicks = 100)
+    public void heatGeneratorBurnsLeftoverLavaFromOneCharcoal(GameTestHelper helper) {
+        mekanism.generators.common.tile.TileEntityHeatGenerator generator = placeGenerator(helper, GeneratorsBlocks.HEAT_GENERATOR,
+              mekanism.generators.common.tile.TileEntityHeatGenerator.class);
+        mekanism.common.config.value.CachedIntValue fluidRate = mekanism.generators.common.config.MekanismGeneratorsConfig.generators.heatGenerationFluidRate;
+        int originalRate = fluidRate.get();
+        fluidRate.set(100);
+        helper.runAfterDelay(2, () -> {
+            mekanism.api.inventory.IInventorySlot fuelSlot = generator.getInventorySlots().stream()
+                  .filter(slot -> slot instanceof mekanism.generators.common.slot.FluidFuelInventorySlot).findFirst().orElseThrow();
+            try (Transaction transaction = Transaction.openRoot()) {
+                helper.assertValueEqual(fuelSlot.insert(mekanism.shim.neoforged.neoforge.transfer.item.ItemResource.of(net.minecraft.world.item.Items.CHARCOAL), 1,
+                      transaction, AutomationType.MANUAL), 1, "inserted charcoal");
+                transaction.commit();
+            }
+            helper.runAfterDelay(20, () -> {
+                try {
+                    helper.assertTrue(fuelSlot.isEmpty(), Component.literal("The charcoal should have been turned into lava"));
+                    helper.assertTrue(generator.lavaTank.resource().isEmpty(), Component.literal("All lava from the charcoal should have been burned"));
+                } finally {
+                    fluidRate.set(originalRate);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Fuel values from the fuels config (config/Mekanism/fuels.toml) replace the chemical_attribute_fuel data map values, and chemicals not listed keep
+     * theirs.
+     */
+    @GameTest
+    public void fuelsConfigOverridesChemicalFuelValues(GameTestHelper helper) {
+        net.minecraft.core.RegistryAccess registries = helper.getLevel().registryAccess();
+        java.util.function.Function<net.minecraft.resources.ResourceKey<mekanism.api.chemical.Chemical>, mekanism.api.datamaps.chemical.attribute.ChemicalFuel> fuel =
+              key -> ChemicalResource.of(registries.lookupOrThrow(MekanismRegistries.Keys.CHEMICAL).getOrThrow(key)).getFuel(registries);
+        java.util.List<? extends String> original = mekanism.common.config.MekanismConfig.fuels.fuels.get();
+        try {
+            mekanism.common.config.MekanismConfig.fuels.fuels.set(java.util.List.of());
+            mekanism.api.datamaps.chemical.attribute.ChemicalFuel dataMapEthene = fuel.apply(ChemicalIds.ETHENE);
+            mekanism.common.config.MekanismConfig.fuels.fuels.set(java.util.List.of("mekanism:hydrogen;80;256"));
+            mekanism.api.datamaps.chemical.attribute.ChemicalFuel hydrogen = fuel.apply(ChemicalIds.HYDROGEN);
+            helper.assertValueEqual(hydrogen.energyDensity(), 80, "configured hydrogen energy per mB");
+            helper.assertValueEqual(hydrogen.maxBurnPerTick(), 256, "configured hydrogen max burn per tick");
+            helper.assertValueEqual(mekanism.common.util.ChemicalUtils.hydrogenEnergyDensity(registries), 80, "hydrogen energy density");
+            helper.assertValueEqual(fuel.apply(ChemicalIds.ETHENE), dataMapEthene, "ethene (not configured) keeps its data map value");
+        } finally {
+            mekanism.common.config.MekanismConfig.fuels.fuels.set(original);
+        }
+        helper.succeed();
+    }
+
     @GameTest(maxTicks = 200)
     public void gasBurningGeneratorProducesEnergyFromHydrogen(GameTestHelper helper) {
         TileEntityGasGenerator generator = placeGenerator(helper, GeneratorsBlocks.GAS_BURNING_GENERATOR, TileEntityGasGenerator.class);

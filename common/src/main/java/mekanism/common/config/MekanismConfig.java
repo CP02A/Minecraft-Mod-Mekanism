@@ -19,6 +19,7 @@ public class MekanismConfig {
     public static final LocalConfig local = new LocalConfig();
     public static final GeneralConfig general = new GeneralConfig();
     public static final GearConfig gear = new GearConfig();
+    public static final FuelConfig fuels = new FuelConfig();
     public static final MekanismStartupConfig startup = new MekanismStartupConfig();
     public static final StorageConfig storage = new StorageConfig();
     public static final TierConfig tiers = new TierConfig();
@@ -30,6 +31,7 @@ public class MekanismConfig {
         MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, local);
         MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, general);
         MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, gear);
+        MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, fuels);
         MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, startup);
         MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, storage);
         MekanismConfigHelper.registerConfig(KNOWN_CONFIGS, modContainer, tiers);
